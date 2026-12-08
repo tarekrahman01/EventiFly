@@ -4,7 +4,7 @@ import express, {
   type Request,
   type Response,
 } from "express";
-import { userRoute } from "./users/user.route";
+import { userRoute } from "./modules/auth/user.route";
 
 const app: Application = express();
 
