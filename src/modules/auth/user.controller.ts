@@ -22,26 +22,33 @@ const signupUser = async (req: Request, res: Response) => {
 const loginUser = async (req: Request, res: Response) => {
   try {
     const result = await userService.loginUserIntoDB(req.body);
-    const { refreshToken } = result;
+    const { accessToken, refreshToken, user } = result;
     res.cookie("refreshToken", refreshToken, {
       secure: false,
-      httpOnly: true, 
-      sameSite: "lax", 
+      httpOnly: true,
+      sameSite: "lax",
       path: "/",
-      // domain: "localhost", 
+      // domain: "localhost",
     });
     res.status(200).json({
       success: true,
       message: "Login successful",
-      data: result,
+      data: {
+        token: accessToken,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+      },
     });
   } catch (error: any) {
-
-  res.status(500).json({
-    success: false,
-    message: error?.message,
-  });
-}
+    res.status(500).json({
+      success: false,
+      message: error?.message,
+    });
+  }
 };
 
 const generateToken = async (req: Request, res: Response) => {
