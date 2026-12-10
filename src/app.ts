@@ -4,9 +4,10 @@ import express, {
   type Request,
   type Response,
 } from "express";
-import { userRoute } from "./modules/auth/user.route";
+import { authRoute } from "./modules/auth/user.route";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import { eventRoute } from "./modules/event.ts/event.route";
 
 const app: Application = express();
 const corsOptions = {
@@ -20,7 +21,8 @@ app.use(express.text());
 app.use(express.urlencoded({ extended: true }));
 
 
-app.use("/api/v1/auth", userRoute);
+app.use("/api/v1/auth", authRoute);
+app.use("/api/v1/events", eventRoute);
 app.get("/", (req: Request, res: Response) => {
   //   console.log(req);
   //   res.send("This is root route");
