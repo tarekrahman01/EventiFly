@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import type { IUpdateEvent } from "./event.interface";
 
 const createEventIntoDB = async (payload: any) => {
   const {
@@ -101,16 +102,8 @@ const getSingleEventFromDB = async (id: number) => {
 
   return result;
 };
-////----------------------
-interface IUpdateEvent {
-  title?: string;
-  description?: string;
-  category?: string;
-  date?: string;
-  location?: string;
-  total_seats?: number;
-  price?: number;
-}
+
+
 
 const updateEventIntoDB = async (
   id: number,
