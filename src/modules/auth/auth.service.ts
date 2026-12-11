@@ -91,7 +91,7 @@ const generateAccessToken = async (token: string) => {
 
   return { accessToken };
 };
-export const userService = {
+export const authService = {
   signupUserIntoDB,
   loginUserIntoDB,
   generateAccessToken,

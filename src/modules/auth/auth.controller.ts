@@ -1,9 +1,10 @@
 import type { Request, Response } from "express";
-import { userService } from "./auth.service";
+import { authService } from "./auth.service";
+
 
 const signupUser = async (req: Request, res: Response) => {
   try {
-    const result = await userService.signupUserIntoDB(req.body);
+    const result = await authService.signupUserIntoDB(req.body);
 
     res.status(201).json({
       success: true,
@@ -21,7 +22,7 @@ const signupUser = async (req: Request, res: Response) => {
 
 const loginUser = async (req: Request, res: Response) => {
   try {
-    const result = await userService.loginUserIntoDB(req.body);
+    const result = await authService.loginUserIntoDB(req.body);
     const { accessToken, refreshToken, user } = result;
     res.cookie("refreshToken", refreshToken, {
       secure: false,
@@ -53,7 +54,7 @@ const loginUser = async (req: Request, res: Response) => {
 
 const generateToken = async (req: Request, res: Response) => {
   try {
-    const result = await userService.generateAccessToken(
+    const result = await authService.generateAccessToken(
       req.cookies.refreshToken,
     );
 
@@ -70,7 +71,7 @@ const generateToken = async (req: Request, res: Response) => {
     });
   }
 };
-export const userController = {
+export const authController = {
   signupUser,
   loginUser,
   generateToken,

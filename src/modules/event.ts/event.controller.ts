@@ -3,6 +3,7 @@ import { eventService } from "./event.service";
 
 const createEvent = async (req: Request, res: Response) => {
   try {
+    // const result = await eventService.createEventIntoDB(req.body);
     const result = await eventService.createEventIntoDB(req.body);
 
     res.status(201).json({
@@ -73,8 +74,62 @@ const getSingleEvent = async (req: Request, res: Response) => {
     });
   }
 };
+
+const updateEvent = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID!",
+      });
+    }
+
+    const organizer_id = Number(req.user?.id);
+
+    if (!organizer_id) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized!",
+      });
+    }
+
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).length === 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body cannot be empty!",
+      });
+    }
+
+    const result = await eventService.updateEventIntoDB(
+      id,
+      organizer_id,
+      req.body,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: result.rows[0],
+    });
+  } catch (error: unknown) {
+    const err = error as Error & { statusCode?: number };
+
+    res.status(err.statusCode || 500).json({
+      success: false,
+      message: err.message || "Something went wrong!",
+    });
+  }
+};
 export const eventController = {
   createEvent,
   getAllEvents,
-  getSingleEvent
+  getSingleEvent,
+  updateEvent
 };
