@@ -14,14 +14,16 @@ const auth = (...roles: string[]) => {
         });
       }
 
-      const token = authHeader.startsWith("Bearer ")
-        ? authHeader.slice(7).trim()
-        : authHeader.trim();
+      const token =
+        req.cookies?.token ||
+        (authHeader?.startsWith("Bearer ")
+          ? authHeader.slice(7).trim()
+          : authHeader?.trim());
 
       if (!token) {
         return res.status(401).json({
           success: false,
-          message: "Authorization token is required",
+          message: "Unauthorized",
         });
       }
 
@@ -64,7 +66,6 @@ const auth = (...roles: string[]) => {
 
       next(error);
     }
-
   };
 };
 
