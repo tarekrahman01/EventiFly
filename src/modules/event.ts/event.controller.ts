@@ -38,7 +38,43 @@ const getAllEvents = async (req: Request, res: Response) => {
     });
   }
 };
+
+const getSingleEvent = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+
+    // Validate ID
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID!",
+      });
+    }
+
+    const result = await eventService.getSingleEventFromDB(id);
+
+    // Check event exists
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found!",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Event retrieved successfully",
+      data: result.rows[0],
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message || "Something went wrong!",
+    });
+  }
+};
 export const eventController = {
   createEvent,
   getAllEvents,
+  getSingleEvent
 };
