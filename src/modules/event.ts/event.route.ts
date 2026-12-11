@@ -8,5 +8,6 @@ router.post("/", eventController.createEvent);
 router.get("/", eventController.getAllEvents);
 router.get("/:id", eventController.getSingleEvent);
 router.patch("/:id", eventController.updateEvent);
+router.delete("/:id", eventController.updateEvent);
 
 export const eventRoute = router;

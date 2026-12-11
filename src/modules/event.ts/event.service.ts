@@ -247,9 +247,88 @@ const updateEventIntoDB = async (
     client.release();
   }
 };
+
+const deleteEventFromDB = async (
+  id: number,
+  organizer_id: number,
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Check event exists and lock row
+    const eventResult = await client.query(
+      `
+      SELECT * FROM events
+      WHERE id = $1
+      FOR UPDATE
+      `,
+      [id],
+    );
+
+    if (eventResult.rowCount === 0) {
+      const error = new Error("Event not found!");
+      Object.assign(error, { statusCode: 404 });
+      throw error;
+    }
+
+    const event = eventResult.rows[0];
+
+    // Check event ownership
+    if (Number(event.organizer_id) !== organizer_id) {
+      const error = new Error(
+        "You are not the owner of this event!",
+      );
+      Object.assign(error, { statusCode: 403 });
+      throw error;
+    }
+
+    // Check confirmed bookings
+    const bookingResult = await client.query(
+      `
+      SELECT EXISTS (
+        SELECT 1
+        FROM bookings
+        WHERE event_id = $1
+        AND status = 'confirmed'
+      ) AS has_confirmed_bookings
+      `,
+      [id],
+    );
+
+    if (bookingResult.rows[0].has_confirmed_bookings) {
+      const error = new Error(
+        "Cannot delete event because it has confirmed bookings!",
+      );
+      Object.assign(error, { statusCode: 400 });
+      throw error;
+    }
+
+    // Delete event
+    const result = await client.query(
+      `
+      DELETE FROM events
+      WHERE id = $1
+      RETURNING *
+      `,
+      [id],
+    );
+
+    await client.query("COMMIT");
+
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 export const eventService = {
   createEventIntoDB,
   getAllEventsFromDB,
   getSingleEventFromDB,
   updateEventIntoDB,
+  deleteEventFromDB
 };
