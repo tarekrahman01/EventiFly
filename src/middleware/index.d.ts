@@ -1,10 +1,14 @@
-import type { Role } from "../types";
+import { USER_ROLE } from "../types/index";
 
+type UserRole = (typeof USER_ROLE)[keyof typeof USER_ROLE];
 
 declare global {
   namespace Express {
     interface Request {
-      user?: JwtPayload;
+      user?: {
+        id: number;
+        role: UserRole;
+      };
     }
   }
 }

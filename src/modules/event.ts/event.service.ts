@@ -248,10 +248,7 @@ const updateEventIntoDB = async (
   }
 };
 
-const deleteEventFromDB = async (
-  id: number,
-  organizer_id: number,
-) => {
+const deleteEventFromDB = async (id: number, organizer_id: number) => {
   const client = await pool.connect();
 
   try {
@@ -277,9 +274,7 @@ const deleteEventFromDB = async (
 
     // Check event ownership
     if (Number(event.organizer_id) !== organizer_id) {
-      const error = new Error(
-        "You are not the owner of this event!",
-      );
+      const error = new Error("You are not the owner of this event!");
       Object.assign(error, { statusCode: 403 });
       throw error;
     }
@@ -330,5 +325,5 @@ export const eventService = {
   getAllEventsFromDB,
   getSingleEventFromDB,
   updateEventIntoDB,
-  deleteEventFromDB
+  deleteEventFromDB,
 };

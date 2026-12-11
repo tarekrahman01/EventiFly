@@ -2,7 +2,6 @@ import { Router } from "express";
 import { authController } from "./auth.controller";
 
 const router = Router();
-router.post("/signup", authController.signupUser);
-router.post("/login", authController.loginUser);
-router.post("/refresh-token", authController.generateToken);
+router.post("/signup", authController.signup);
+router.post("/login", authController.login);
 export const authRoute = router;

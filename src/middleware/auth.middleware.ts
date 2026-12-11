@@ -1,69 +1,71 @@
-import type { NextFunction, Request, Response } from "express";
-import jwt, { type JwtPayload } from "jsonwebtoken";
+import type { Request, Response, NextFunction } from "express";
+import jwt from "jsonwebtoken";
 import config from "../config/env";
-import { pool } from "../config/db";
-import type { Role } from "../types";
 
-const auth = (...roles: Role[]) => {
-  return async (req: Request, res: Response, next: NextFunction) => {
+const auth = (...roles: string[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     try {
-
       const authHeader = req.headers.authorization;
-      const token = authHeader?.startsWith("Bearer ")
-        ? authHeader.split(" ")[1]
-        : authHeader;
+
+      if (!authHeader) {
+        return res.status(401).json({
+          success: false,
+          message: "Authorization token is required",
+        });
+      }
+
+      const token = authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : authHeader.trim();
 
       if (!token) {
         return res.status(401).json({
           success: false,
-          message: "Unauthorize access!!",
+          message: "Authorization token is required",
         });
       }
 
-      const decode = jwt.verify(token, config.jwt_secret) as JwtPayload;
+      const decoded = jwt.verify(token, config.jwt_secret);
 
-      const user = await pool.query(
-        `
-    SELECT * FROM users WHERE id=$1
-    `,
-        [decode.id],
-      );
-
-      if (user.rowCount === 0) {
+      if (
+        typeof decoded === "string" ||
+        !Number.isInteger(decoded.id) ||
+        !["attendee", "organizer"].includes(decoded.role as string)
+      ) {
         return res.status(401).json({
           success: false,
-          message: "Unauthorize access!!",
+          message: "Invalid token payload",
         });
       }
 
-      // if (!user.rows[0].is_active) {
-      //   return res.status(403).json({
-      //     success: false,
-      //     message: "Forbidden!!",
-      //   });
-      // }
+      req.user = {
+        id: decoded.id as number,
+        role: decoded.role as "attendee" | "organizer",
+      };
 
-      //roles = [attendee, organizer]
-      //user.role = organizer
-      if (roles.length && !roles.includes(user.rows[0].role)) {
+      if (roles.length > 0 && !roles.includes(req.user.role)) {
         return res.status(403).json({
           success: false,
-          message: "Forbidden!!",
+          message: "Forbidden",
         });
       }
 
-      req.user = decode;
       next();
     } catch (error) {
-      // expired / malformed / invalid token -> 401
-      if (error instanceof jwt.JsonWebTokenError) {
+      if (
+        error instanceof jwt.JsonWebTokenError ||
+        error instanceof jwt.TokenExpiredError
+      ) {
         return res.status(401).json({
           success: false,
-          message: "Unauthorize access!!",
+          message: "Invalid or expired token",
         });
       }
+
       next(error);
     }
+
   };
 };
+
 export default auth;
