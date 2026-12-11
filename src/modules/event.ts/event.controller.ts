@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 import { eventService } from "./event.service";
 
@@ -18,7 +17,28 @@ const createEvent = async (req: Request, res: Response) => {
     });
   }
 };
+const getAllEvents = async (req: Request, res: Response) => {
+  try {
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : undefined;
 
+    const result = await eventService.getAllEventsFromDB(search);
+
+    res.status(200).json({
+      success: true,
+      message: "Events retrieved successfully",
+      data: result.rows,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message || "Failed to retrieve events",
+    });
+  }
+};
 export const eventController = {
   createEvent,
+  getAllEvents,
 };

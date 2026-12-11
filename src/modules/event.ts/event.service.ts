@@ -1,4 +1,3 @@
-
 import { pool } from "../../config/db";
 
 const createEventIntoDB = async (payload: any) => {
@@ -14,10 +13,9 @@ const createEventIntoDB = async (payload: any) => {
   } = payload;
 
   // Check organizer exists
-  const user = await pool.query(
-    `SELECT * FROM users WHERE id = $1`,
-    [organizer_id],
-  );
+  const user = await pool.query(`SELECT * FROM users WHERE id = $1`, [
+    organizer_id,
+  ]);
 
   if (user.rowCount === 0) {
     throw new Error("Organizer does not exist!");
@@ -61,6 +59,28 @@ const createEventIntoDB = async (payload: any) => {
   return result;
 };
 
+const getAllEventsFromDB = async (search?: string) => {
+  let query = `
+    SELECT * FROM events
+  `;
+
+  const values: string[] = [];
+
+  if (search) {
+    query += `
+      WHERE title ILIKE $1
+      OR description ILIKE $1
+    `;
+    values.push(`%${search}%`);
+  }
+
+  query += ` ORDER BY created_at DESC`;
+
+  const result = await pool.query(query, values);
+
+  return result;
+};
+
 export const eventService = {
-  createEventIntoDB,
+  createEventIntoDB, getAllEventsFromDB
 };

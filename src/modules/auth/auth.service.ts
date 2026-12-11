@@ -1,8 +1,8 @@
-import jwt, { type JwtPayload } from "jsonwebtoken";
+import jwt, { type JwtPayload, type SignOptions } from "jsonwebtoken";
 
 import bcrypt from "bcryptjs";
 import { pool } from "../../config/db";
-import type { IUser } from "./user.interface";
+import type { IUser } from "./auth.interface";
 import config from "../../config/env";
 
 const signupUserIntoDB = async (payload: IUser) => {
@@ -44,18 +44,18 @@ const loginUserIntoDB = async (payload: {
 
   const jwtPayload = {
     id: user.rows[0].id,
-    name: user.rows[0].name,
-    email: user.rows[0].email,
     role: user.rows[0].role,
   };
 
   const accessToken = jwt.sign(jwtPayload, config.jwt_secret, {
     expiresIn: "1h",
-  });
+  } as SignOptions);
 
   const refreshToken = jwt.sign(jwtPayload, config.refresh_secret, {
     expiresIn: "10d",
   });
+
+  delete user.rows[0].password;
 
   return { accessToken, refreshToken, user: user.rows[0] };
 };
@@ -71,26 +71,23 @@ const generateAccessToken = async (token: string) => {
 
   const user = await pool.query(
     `
-    SELECT * FROM users WHERE email=$1
+    SELECT * FROM users WHERE id=$1
     `,
-    [decode.email],
+    [decode.id],
   );
 
   if (user.rowCount === 0) {
     throw new Error("User not found!!");
   }
 
-
   const jwtPayload = {
     id: user.rows[0].id,
-    name: user.rows[0].name,
-    email: user.rows[0].email,
     role: user.rows[0].role,
   };
 
   const accessToken = jwt.sign(jwtPayload, config.jwt_secret, {
     expiresIn: "1h",
-  });
+  } as SignOptions);
 
   return { accessToken };
 };
