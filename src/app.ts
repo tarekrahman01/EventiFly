@@ -7,7 +7,7 @@ import express, {
 
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import { eventRoute } from "./modules/event.ts/event.route";
+import { eventRoute } from "./modules/event/event.route";
 import errorMiddleware from "./middleware/error.middleware";
 import { authRoute } from "./modules/auth/auth.route";
 
