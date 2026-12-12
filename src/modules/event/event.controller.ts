@@ -39,7 +39,6 @@ const getSingleEvent = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
 
-    // Validate ID
     if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({
         success: false,
@@ -49,7 +48,6 @@ const getSingleEvent = async (req: Request, res: Response) => {
 
     const result = await eventService.getSingleEventFromDB(id);
 
-    // Check event exists
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,

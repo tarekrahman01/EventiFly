@@ -13,7 +13,6 @@ const createEventIntoDB = async (payload: any) => {
     price,
   } = payload;
 
-  // Check organizer exists
   const user = await pool.query(`SELECT * FROM users WHERE id = $1`, [
     organizer_id,
   ]);
@@ -22,12 +21,10 @@ const createEventIntoDB = async (payload: any) => {
     throw new Error("Organizer does not exist!");
   }
 
-  // Check organizer role
   if (user.rows[0].role !== "organizer") {
     throw new Error("Only organizers can create events!");
   }
 
-  // Create event
   const result = await pool.query(
     `
     INSERT INTO events (
@@ -103,8 +100,6 @@ const getSingleEventFromDB = async (id: number) => {
   return result;
 };
 
-
-
 const updateEventIntoDB = async (
   id: number,
   organizer_id: number,
@@ -164,7 +159,6 @@ const updateEventIntoDB = async (
 
     const event = eventResult.rows[0];
 
-    // Check ownership
     if (Number(event.organizer_id) !== organizer_id) {
       const error = new Error("You are not the owner of this event!");
       Object.assign(error, { statusCode: 403 });
@@ -189,7 +183,6 @@ const updateEventIntoDB = async (
       setClauses.push(`${fieldMap[key]} = $${setValues.length}`);
     }
 
-    // Adjust available seats
     if (payload.total_seats !== undefined) {
       const soldResult = await client.query(
         `
@@ -247,7 +240,6 @@ const deleteEventFromDB = async (id: number, organizer_id: number) => {
   try {
     await client.query("BEGIN");
 
-    // Check event exists and lock row
     const eventResult = await client.query(
       `
       SELECT * FROM events
@@ -265,14 +257,12 @@ const deleteEventFromDB = async (id: number, organizer_id: number) => {
 
     const event = eventResult.rows[0];
 
-    // Check event ownership
     if (Number(event.organizer_id) !== organizer_id) {
       const error = new Error("You are not the owner of this event!");
       Object.assign(error, { statusCode: 403 });
       throw error;
     }
 
-    // Check confirmed bookings
     const bookingResult = await client.query(
       `
       SELECT EXISTS (
@@ -304,7 +294,6 @@ const deleteEventFromDB = async (id: number, organizer_id: number) => {
     );
 
     await client.query("COMMIT");
-
     return result;
   } catch (error) {
     await client.query("ROLLBACK");
