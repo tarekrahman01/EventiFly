@@ -3,10 +3,10 @@ import jwt from "jsonwebtoken";
 import config from "../config/env";
 
 const auth = (...roles: string[]) => {
+
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       const authHeader = req.headers.authorization;
-
       const token =
         req.cookies?.token ||
         (authHeader?.startsWith("Bearer")
@@ -63,3 +63,11 @@ const auth = (...roles: string[]) => {
 };
 
 export default auth;
+
+
+
+
+
+
+
+

@@ -8,7 +8,6 @@ export interface ICreateEvent {
   total_seats: number;
   price: number;
 }
-
 export interface IUpdateEvent {
   title?: string;
   description?: string;
@@ -18,3 +17,7 @@ export interface IUpdateEvent {
   total_seats?: number;
   price?: number;
 }
+
+
+
+

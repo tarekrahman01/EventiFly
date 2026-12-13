@@ -1,7 +1,7 @@
 import { pool } from "../../config/db";
 import { AppError } from "../../utils/appError";
 
-//Book Event Tickets
+
 const createBookingIntoDB = async (
   payload: { event_id: number; tickets_booked: number },
   attendee_id: number,
@@ -87,7 +87,7 @@ const createBookingIntoDB = async (
   }
 };
 
-//Get User Bookings
+
 const getUserBookingsFromDB = async (attendee_id: number) => {
   const result = await pool.query(
     `
@@ -115,7 +115,7 @@ const getUserBookingsFromDB = async (attendee_id: number) => {
   return result;
 };
 
-//Cancel Booking
+
 const cancelBookingIntoDB = async (id: number, attendee_id: number) => {
   const client = await pool.connect();
 
@@ -222,3 +222,9 @@ export const bookingService = {
   getUserBookingsFromDB,
   cancelBookingIntoDB,
 };
+
+
+
+
+
+

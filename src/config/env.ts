@@ -4,7 +4,6 @@ import path from "path";
 dotenv.config({
   path: path.join(process.cwd(), ".env"),
 });
-
 const config = {
   port: Number(process.env.PORT) || 8000,
   connection_string: process.env.DATABASE_URL as string,
@@ -21,3 +20,10 @@ if (!config.jwt_secret) {
 }
 
 export default config;
+
+
+
+
+
+
+

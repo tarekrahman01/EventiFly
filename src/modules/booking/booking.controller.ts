@@ -3,7 +3,6 @@ import { bookingService } from "./booking.service";
 import sendResponse from "../../utils/sendResponse";
 import { AppError, type TFieldError } from "../../utils/appError";
 
-// Create Booking
 const MAX_INT = 2147483647;
 
 const createBooking = async (
@@ -14,7 +13,6 @@ const createBooking = async (
   try {
     const { event_id, tickets_booked } = req.body ?? {};
 
-    // ---- validation ----
     const errors: TFieldError[] = [];
 
     if (!Number.isInteger(event_id) || event_id < 1 || event_id > MAX_INT) {
@@ -49,7 +47,7 @@ const createBooking = async (
   }
 };
 
-// Get User Bookings
+
 const getUserBookings = async (
   req: Request,
   res: Response,
@@ -69,7 +67,6 @@ const getUserBookings = async (
   }
 };
 
-// Cancel Booking
 const cancelBooking = async (
   req: Request,
   res: Response,
@@ -78,13 +75,11 @@ const cancelBooking = async (
   try {
     const id = Number(req.params.id);
 
-    // ---- validation ----
     if (!Number.isInteger(id) || id < 1 || id > MAX_INT) {
       throw new AppError(400, "Validation Error", [
         { field: "id", message: "Must be a positive integer" },
       ]);
     }
-
     const result = await bookingService.cancelBookingIntoDB(id, req.user!.id);
 
     sendResponse(res, {
@@ -103,3 +98,8 @@ export const bookingController = {
   getUserBookings,
   cancelBooking,
 };
+
+
+
+
+

@@ -56,6 +56,7 @@ const signup = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+
 const login = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = req.body ?? {};
@@ -91,3 +92,10 @@ export const authController = {
   signup,
   login,
 };
+
+
+
+
+
+
+

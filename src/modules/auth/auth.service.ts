@@ -7,7 +7,6 @@ import { AppError } from "../../utils/appError";
 
 const signupUserIntoDB = async (payload: IUser) => {
   const { name, email, password, role = "attendee" } = payload;
-
   const normalizedEmail = email.trim().toLowerCase();
 
   const existingUser = await pool.query(
@@ -18,7 +17,6 @@ const signupUserIntoDB = async (payload: IUser) => {
   if (existingUser.rowCount) {
     throw new AppError(409, "Email already registered");
   }
-
   const hashedPassword = await bcrypt.hash(password, 10);
 
   const result = await pool.query<IAuthUser>(
@@ -30,6 +28,7 @@ const signupUserIntoDB = async (payload: IUser) => {
 
   return result.rows[0];
 };
+
 
 const loginUserIntoDB = async (payload: ILogin) => {
   const { email, password } = payload;
@@ -81,3 +80,10 @@ export const authService = {
   signupUserIntoDB,
   loginUserIntoDB,
 };
+
+
+
+
+
+
+

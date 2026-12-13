@@ -6,12 +6,10 @@ export interface IUser {
   password: string;
   role?: Role;
 }
-
 export interface ILogin {
   email: string;
   password: string;
 }
-
 export interface IAuthUser {
   id: number;
   name: string;
@@ -20,8 +18,10 @@ export interface IAuthUser {
   created_at?: Date;
   updated_at?: Date;
 }
-
 export interface IJwtPayload {
   id: number;
   role: Role;
 }
+
+
+

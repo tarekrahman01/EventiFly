@@ -70,7 +70,6 @@ const getAllEventsFromDB = async (search?: string) => {
       WHERE title ILIKE $1
       OR description ILIKE $1
     `;
-    // escape LIKE wildcards typed by the user (\\, %, _)
     values.push(`%${search.replace(/[\\%_]/g, "\\$&")}%`);
   }
 
@@ -102,7 +101,6 @@ const getSingleEventFromDB = async (id: number) => {
   return result;
 };
 
-// Only these columns can ever be placed in the SET clause (SQL-injection safe)
 const UPDATABLE_FIELDS = [
   "title",
   "description",
@@ -118,7 +116,6 @@ const updateEventIntoDB = async (
   organizer_id: number,
   payload: IUpdateEvent,
 ) => {
-  // keep only allowed fields; unknown fields are ignored
   const entries = Object.entries(payload).filter(
     ([key, value]) => UPDATABLE_FIELDS.includes(key) && value !== undefined,
   );
@@ -134,7 +131,6 @@ const updateEventIntoDB = async (
   try {
     await client.query("BEGIN");
 
-    // Check event exists and lock row
     const eventResult = await client.query(
       `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
       [id],
@@ -152,8 +148,6 @@ const updateEventIntoDB = async (
 
     const setValues: unknown[] = [];
     const setClauses: string[] = [];
-
-    // `key` is always one of UPDATABLE_FIELDS, values stay parameterized
     for (const [key, value] of entries) {
       setValues.push(typeof value === "string" ? value.trim() : value);
       setClauses.push(`${key} = $${setValues.length}`);
@@ -175,7 +169,10 @@ const updateEventIntoDB = async (
       const availableSeats = payload.total_seats - sold;
 
       if (availableSeats < 0) {
-        throw new AppError(400, "Total seats cannot be less than tickets already sold!");
+        throw new AppError(
+          400,
+          "Total seats cannot be less than tickets already sold!",
+        );
       }
 
       setValues.push(availableSeats);
@@ -244,10 +241,12 @@ const deleteEventFromDB = async (id: number, organizer_id: number) => {
     );
 
     if (bookingResult.rows[0].has_confirmed_bookings) {
-      throw new AppError(400, "Cannot delete event because it has confirmed bookings!");
+      throw new AppError(
+        400,
+        "Cannot delete event because it has confirmed bookings!",
+      );
     }
 
-    // Delete event
     const result = await client.query(
       `
       DELETE FROM events
@@ -273,3 +272,18 @@ export const eventService = {
   updateEventIntoDB,
   deleteEventFromDB,
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

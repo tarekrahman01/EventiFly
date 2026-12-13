@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from "express";
-
 import { AppError } from "../utils/appError";
 
 const errorMiddleware = (
@@ -44,3 +43,11 @@ const errorMiddleware = (
 };
 
 export default errorMiddleware;
+
+
+
+
+
+
+
+

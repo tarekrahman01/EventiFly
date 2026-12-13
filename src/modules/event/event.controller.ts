@@ -8,8 +8,6 @@ const MAX_INT = 2147483647;
 const isText = (value: unknown) =>
   typeof value === "string" && value.trim() !== "";
 
-// Checks only the fields that are present in `body`.
-// When `requireAll` is true (create), a missing field is also an error.
 const validateEventFields = (body: any, requireAll: boolean): TFieldError[] => {
   const errors: TFieldError[] = [];
 
@@ -81,11 +79,11 @@ const getId = (req: Request): number => {
   return id;
 };
 
+
 const createEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = req.body ?? {};
 
-    // ---- validation (all fields required) ----
     const errors = validateEventFields(body, true);
 
     if (errors.length > 0) {
@@ -100,7 +98,7 @@ const createEvent = async (req: Request, res: Response, next: NextFunction) => {
       location: body.location,
       total_seats: body.total_seats,
       price: body.price,
-      organizer_id: req.user!.id, // always from the JWT, never from the body
+      organizer_id: req.user!.id,
     });
 
     sendResponse(res, {
@@ -113,6 +111,7 @@ const createEvent = async (req: Request, res: Response, next: NextFunction) => {
     next(error);
   }
 };
+
 
 const getAllEvents = async (
   req: Request,
@@ -138,6 +137,7 @@ const getAllEvents = async (
   }
 };
 
+
 const getSingleEvent = async (
   req: Request,
   res: Response,
@@ -151,7 +151,6 @@ const getSingleEvent = async (
     if (result.rows.length === 0) {
       throw new AppError(404, "Event not found!");
     }
-
     sendResponse(res, {
       statusCode: 200,
       success: true,
@@ -163,12 +162,11 @@ const getSingleEvent = async (
   }
 };
 
+
 const updateEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = getId(req);
     const body = req.body ?? {};
-
-    // only these fields can be updated; anything else in the body is ignored
     const allowed = [
       "title",
       "description",
@@ -184,7 +182,6 @@ const updateEvent = async (req: Request, res: Response, next: NextFunction) => {
       if (body[field] !== undefined) payload[field] = body[field];
     }
 
-    // ---- validation ----
     if (Object.keys(payload).length === 0) {
       throw new AppError(400, "Validation Error", [
         { field: "body", message: "At least one field is required" },
@@ -214,6 +211,7 @@ const updateEvent = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+
 const deleteEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = getId(req);
@@ -238,3 +236,15 @@ export const eventController = {
   updateEvent,
   deleteEvent,
 };
+
+
+
+
+
+
+
+
+
+
+
+
