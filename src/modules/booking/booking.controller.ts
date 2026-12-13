@@ -1,116 +1,100 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { bookingService } from "./booking.service";
+import sendResponse from "../../utils/sendResponse";
+import { AppError, type TFieldError } from "../../utils/appError";
 
 // Create Booking
-const createBooking = async (req: Request, res: Response) => {
-  try {
-    const attendee_id = Number(req.user?.id);
+const MAX_INT = 2147483647;
 
-    if (!attendee_id) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized!",
-      });
+const createBooking = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { event_id, tickets_booked } = req.body ?? {};
+
+    // ---- validation ----
+    const errors: TFieldError[] = [];
+
+    if (!Number.isInteger(event_id) || event_id < 1 || event_id > MAX_INT) {
+      errors.push({ field: "event_id", message: "Must be a positive integer" });
     }
 
-    const { event_id, tickets_booked } = req.body;
-
     if (
-      !Number.isSafeInteger(event_id) ||
-      event_id <= 0 ||
-      !Number.isSafeInteger(tickets_booked) ||
-      tickets_booked <= 0
+      !Number.isInteger(tickets_booked) ||
+      tickets_booked < 1 ||
+      tickets_booked > MAX_INT
     ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid event_id or tickets_booked!",
-      });
+      errors.push({ field: "tickets_booked", message: "Must be at least 1" });
+    }
+
+    if (errors.length > 0) {
+      throw new AppError(400, "Validation Error", errors);
     }
 
     const result = await bookingService.createBookingIntoDB(
       { event_id, tickets_booked },
-      attendee_id,
+      req.user!.id,
     );
 
-    res.status(201).json({
+    sendResponse(res, {
+      statusCode: 201,
       success: true,
       message: "Tickets booked successfully",
       data: result.rows[0],
     });
-  } catch (error: unknown) {
-    const err = error as Error & { statusCode?: number };
-
-    res.status(err.statusCode || 500).json({
-      success: false,
-      message: err.message || "Something went wrong!",
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
 // Get User Bookings
-const getUserBookings = async (req: Request, res: Response) => {
+const getUserBookings = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
-    const attendee_id = Number(req.user?.id);
+    const result = await bookingService.getUserBookingsFromDB(req.user!.id);
 
-    if (!attendee_id) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized!",
-      });
-    }
-
-    const result = await bookingService.getUserBookingsFromDB(attendee_id);
-
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Bookings retrieved successfully",
       data: result.rows,
     });
-  } catch (error: unknown) {
-    const err = error as Error;
-
-    res.status(500).json({
-      success: false,
-      message: err.message || "Something went wrong!",
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-//Cancel Booking
-const cancelBooking = async (req: Request, res: Response) => {
+// Cancel Booking
+const cancelBooking = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const id = Number(req.params.id);
 
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid booking ID!",
-      });
+    // ---- validation ----
+    if (!Number.isInteger(id) || id < 1 || id > MAX_INT) {
+      throw new AppError(400, "Validation Error", [
+        { field: "id", message: "Must be a positive integer" },
+      ]);
     }
 
-    const attendee_id = Number(req.user?.id);
+    const result = await bookingService.cancelBookingIntoDB(id, req.user!.id);
 
-    if (!attendee_id) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized!",
-      });
-    }
-
-    const result = await bookingService.cancelBookingIntoDB(id, attendee_id);
-
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Booking cancelled successfully",
       data: result.rows[0],
     });
-  } catch (error: unknown) {
-    const err = error as Error & { statusCode?: number };
-
-    res.status(err.statusCode || 500).json({
-      success: false,
-      message: err.message || "Something went wrong!",
-    });
+  } catch (error) {
+    next(error);
   }
 };
 

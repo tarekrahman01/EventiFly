@@ -1,7 +1,8 @@
 import { pool } from "../../config/db";
-import type { IUpdateEvent } from "./event.interface";
+import type { ICreateEvent, IUpdateEvent } from "./event.interface";
+import { AppError } from "../../utils/appError";
 
-const createEventIntoDB = async (payload: any) => {
+const createEventIntoDB = async (payload: ICreateEvent) => {
   const {
     organizer_id,
     title,
@@ -18,11 +19,11 @@ const createEventIntoDB = async (payload: any) => {
   ]);
 
   if (user.rowCount === 0) {
-    throw new Error("Organizer does not exist!");
+    throw new AppError(404, "Organizer does not exist!");
   }
 
   if (user.rows[0].role !== "organizer") {
-    throw new Error("Only organizers can create events!");
+    throw new AppError(403, "Only organizers can create events!");
   }
 
   const result = await pool.query(
@@ -42,11 +43,11 @@ const createEventIntoDB = async (payload: any) => {
     RETURNING *
     `,
     [
-      title,
-      description,
-      category,
+      title.trim(),
+      description.trim(),
+      category.trim(),
       date,
-      location,
+      location.trim(),
       total_seats,
       total_seats,
       price,
@@ -69,7 +70,8 @@ const getAllEventsFromDB = async (search?: string) => {
       WHERE title ILIKE $1
       OR description ILIKE $1
     `;
-    values.push(`%${search}%`);
+    // escape LIKE wildcards typed by the user (\\, %, _)
+    values.push(`%${search.replace(/[\\%_]/g, "\\$&")}%`);
   }
 
   query += ` ORDER BY created_at DESC`;
@@ -100,50 +102,37 @@ const getSingleEventFromDB = async (id: number) => {
   return result;
 };
 
+// Only these columns can ever be placed in the SET clause (SQL-injection safe)
+const UPDATABLE_FIELDS = [
+  "title",
+  "description",
+  "category",
+  "date",
+  "location",
+  "total_seats",
+  "price",
+];
+
 const updateEventIntoDB = async (
   id: number,
   organizer_id: number,
   payload: IUpdateEvent,
 ) => {
+  // keep only allowed fields; unknown fields are ignored
+  const entries = Object.entries(payload).filter(
+    ([key, value]) => UPDATABLE_FIELDS.includes(key) && value !== undefined,
+  );
+
+  if (entries.length === 0) {
+    throw new AppError(400, "Validation Error", [
+      { field: "body", message: "At least one field is required" },
+    ]);
+  }
+
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
-
-    const allowedFields = [
-      "title",
-      "description",
-      "category",
-      "date",
-      "location",
-      "total_seats",
-      "price",
-    ];
-
-    const entries = Object.entries(payload);
-
-    if (entries.length === 0) {
-      const error = new Error("At least one field is required!");
-      Object.assign(error, { statusCode: 400 });
-      throw error;
-    }
-
-    for (const [key] of entries) {
-      if (!allowedFields.includes(key)) {
-        const error = new Error(`Invalid field: ${key}`);
-        Object.assign(error, { statusCode: 400 });
-        throw error;
-      }
-    }
-
-    if (
-      payload.total_seats !== undefined &&
-      (!Number.isInteger(payload.total_seats) || payload.total_seats <= 0)
-    ) {
-      const error = new Error("Invalid total_seats value!");
-      Object.assign(error, { statusCode: 400 });
-      throw error;
-    }
 
     // Check event exists and lock row
     const eventResult = await client.query(
@@ -152,35 +141,22 @@ const updateEventIntoDB = async (
     );
 
     if (eventResult.rowCount === 0) {
-      const error = new Error("Event not found!");
-      Object.assign(error, { statusCode: 404 });
-      throw error;
+      throw new AppError(404, "Event not found!");
     }
 
     const event = eventResult.rows[0];
 
     if (Number(event.organizer_id) !== organizer_id) {
-      const error = new Error("You are not the owner of this event!");
-      Object.assign(error, { statusCode: 403 });
-      throw error;
+      throw new AppError(403, "You are not the owner of this event!");
     }
 
     const setValues: unknown[] = [];
     const setClauses: string[] = [];
 
-    const fieldMap: Record<string, string> = {
-      title: "title",
-      description: "description",
-      category: "category",
-      date: "date",
-      location: "location",
-      total_seats: "total_seats",
-      price: "price",
-    };
-
+    // `key` is always one of UPDATABLE_FIELDS, values stay parameterized
     for (const [key, value] of entries) {
-      setValues.push(value);
-      setClauses.push(`${fieldMap[key]} = $${setValues.length}`);
+      setValues.push(typeof value === "string" ? value.trim() : value);
+      setClauses.push(`${key} = $${setValues.length}`);
     }
 
     if (payload.total_seats !== undefined) {
@@ -199,11 +175,7 @@ const updateEventIntoDB = async (
       const availableSeats = payload.total_seats - sold;
 
       if (availableSeats < 0) {
-        const error = new Error(
-          "Total seats cannot be less than tickets already sold!",
-        );
-        Object.assign(error, { statusCode: 400 });
-        throw error;
+        throw new AppError(400, "Total seats cannot be less than tickets already sold!");
       }
 
       setValues.push(availableSeats);
@@ -250,17 +222,13 @@ const deleteEventFromDB = async (id: number, organizer_id: number) => {
     );
 
     if (eventResult.rowCount === 0) {
-      const error = new Error("Event not found!");
-      Object.assign(error, { statusCode: 404 });
-      throw error;
+      throw new AppError(404, "Event not found!");
     }
 
     const event = eventResult.rows[0];
 
     if (Number(event.organizer_id) !== organizer_id) {
-      const error = new Error("You are not the owner of this event!");
-      Object.assign(error, { statusCode: 403 });
-      throw error;
+      throw new AppError(403, "You are not the owner of this event!");
     }
 
     const bookingResult = await client.query(
@@ -276,11 +244,7 @@ const deleteEventFromDB = async (id: number, organizer_id: number) => {
     );
 
     if (bookingResult.rows[0].has_confirmed_bookings) {
-      const error = new Error(
-        "Cannot delete event because it has confirmed bookings!",
-      );
-      Object.assign(error, { statusCode: 400 });
-      throw error;
+      throw new AppError(400, "Cannot delete event because it has confirmed bookings!");
     }
 
     // Delete event

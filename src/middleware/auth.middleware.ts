@@ -7,23 +7,16 @@ const auth = (...roles: string[]) => {
     try {
       const authHeader = req.headers.authorization;
 
-      if (!authHeader) {
-        return res.status(401).json({
-          success: false,
-          message: "Authorization token is required",
-        });
-      }
-
       const token =
         req.cookies?.token ||
-        (authHeader?.startsWith("Bearer ")
+        (authHeader?.startsWith("Bearer")
           ? authHeader.slice(7).trim()
           : authHeader?.trim());
 
       if (!token) {
         return res.status(401).json({
           success: false,
-          message: "Unauthorized",
+          message: "Authorization token is required",
         });
       }
 

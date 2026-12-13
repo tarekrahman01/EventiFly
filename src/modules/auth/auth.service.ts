@@ -1,16 +1,18 @@
-import jwt from "jsonwebtoken";
+import jwt, { type SignOptions } from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { pool } from "../../config/db";
 import config from "../../config/env";
 import type { IUser, ILogin, IAuthUser } from "./auth.interface";
-import { AppError } from "../../utils/app-error";
+import { AppError } from "../../utils/appError";
 
 const signupUserIntoDB = async (payload: IUser) => {
   const { name, email, password, role = "attendee" } = payload;
 
+  const normalizedEmail = email.trim().toLowerCase();
+
   const existingUser = await pool.query(
-    "SELECT id FROM users WHERE email = $1",
-    [email],
+    "SELECT id FROM users WHERE LOWER(email) = $1",
+    [normalizedEmail],
   );
 
   if (existingUser.rowCount) {
@@ -23,7 +25,7 @@ const signupUserIntoDB = async (payload: IUser) => {
     `INSERT INTO users (name, email, password, role)
      VALUES ($1, $2, $3, $4)
      RETURNING id, name, email, role, created_at, updated_at`,
-    [name, email, hashedPassword, role],
+    [name.trim(), normalizedEmail, hashedPassword, role],
   );
 
   return result.rows[0];
@@ -35,8 +37,8 @@ const loginUserIntoDB = async (payload: ILogin) => {
   const result = await pool.query(
     `SELECT id, name, email, password, role
      FROM users
-     WHERE email = $1`,
-    [email],
+     WHERE LOWER(email) = $1`,
+    [email.trim().toLowerCase()],
   );
 
   if (result.rowCount === 0) {
@@ -58,7 +60,7 @@ const loginUserIntoDB = async (payload: ILogin) => {
     },
     config.jwt_secret,
     {
-      expiresIn: "7d",
+      expiresIn: config.jwt_expires_in as NonNullable<SignOptions["expiresIn"]>,
     },
   );
 
