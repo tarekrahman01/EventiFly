@@ -579,6 +579,8 @@ Returns only the bookings of the logged-in user, newest first. An empty list ret
 Steps: push to GitHub → import the repo in Vercel → set `DATABASE_URL`, `JWT_SECRET`, and `JWT_EXPIRES_IN` in the project's environment variables → deploy.
 
 ## 🎤 Technical Interview Video
+* Interview Video 1: https://drive.google.com/file/d/1iCCi_lsu3cT-JVCWMMqlbeF3QZEDBKTL/view
 
-Watch here: 
+* Interview Video 2: https://drive.google.com/file/d/1LbZq_5v0EjcDhfh98uGw40I3i7Fx1lYF/view
+
 

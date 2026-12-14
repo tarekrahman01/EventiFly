@@ -27,7 +27,7 @@ app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/events", eventRoute);
 app.use("/api/v1/bookings", bookingRoutes);
 
-app.get("/", (req: Request, res: Response) => {
+app.get(["/", "/api/v1"], (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     message: "EventiFly API is running",
